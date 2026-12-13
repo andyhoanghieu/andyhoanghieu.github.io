@@ -1,0 +1,128 @@
+/* Self-hosted fonts */
+
+@font-face {
+  font-family: "BT Grotesk Medium";
+  src: url('/assets/fonts/pczyWZYmicHp9LhGgMJo7tnDcHo-64cc05.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "BT Grotesk Regular";
+  src: url('/assets/fonts/oDqinH2S9k4fMbGueYwREUmNFM-6c3574.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "F37 Bolton Trial Regular";
+  src: url('/assets/fonts/NjDO01jId5REkpwNN1pD7i8fBLY-4bf0a1.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "BT Glyphius Regular";
+  src: url('/assets/fonts/xirQ3g4Sv5q7MG0KvL1PiOOLLBA-e76866.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "BT Grotesk Bold Italic";
+  src: url('/assets/fonts/8lewwPPD0MNSsf2BYYhgDrG6apE-1c38a0.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "BT Glyphius Bold";
+  src: url('/assets/fonts/dcnL9H2gaFNAG9F1nc6gCkZt2CQ-95f070.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "BT Grotesk Bold";
+  src: url('/assets/fonts/7wvwHnWrXSgYhuk2mEt4LrDGXo-99dc02.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "F37 Bolton Trial Bold";
+  src: url('/assets/fonts/OUUqRFRKQpMerpUcBlnnMAKbp0-869911.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Inter;
+  src: url('/assets/fonts/5vvr9Vy74if2I6bQbJvbw7SY1pQ-68cf5b.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  unicode-range: U+460-52F, U+1C80-1C88, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Inter;
+  src: url('/assets/fonts/EOr0mi4hNtlgWNn9if640EZzXCo-af9fa4.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  unicode-range: U+301, U+400-45F, U+490-491, U+4B0-4B1, U+2116;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Inter;
+  src: url('/assets/fonts/Y9k9QrlZAqio88Klkmbd8VoMQc-8d68ed.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  unicode-range: U+1F00-1FFF;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Inter;
+  src: url('/assets/fonts/OYrD2tBIBPvoJXiIHnLoOXnY9M-3d9aaa.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  unicode-range: U+370-3FF;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Inter;
+  src: url('/assets/fonts/JeYwfuaPfZHQhEG8U5gtPDZ7WQ-88f8b5.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  unicode-range: U+100-24F, U+259, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20CF, U+2113, U+2C60-2C7F, U+A720-A7FF;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Inter;
+  src: url('/assets/fonts/GrgcKwrN6d3Uz8EwcLHZxwEfC4-362b16.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  unicode-range: U+0-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+2000-206F, U+2070, U+2074-207E, U+2080-208E, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Inter;
+  src: url('/assets/fonts/b6Y37FthZeALduNqHicBT6FutY-f2207c.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  unicode-range: U+102-103, U+110-111, U+128-129, U+168-169, U+1A0-1A1, U+1AF-1B0, U+1EA0-1EF9, U+20AB;
+  font-display: swap;
+}

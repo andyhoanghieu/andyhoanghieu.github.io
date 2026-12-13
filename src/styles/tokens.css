@@ -1,0 +1,20 @@
+/* Auto-generated Design Tokens from Runtime Extraction (Phase 3) */
+:root {
+  --surface-1: rgb(255, 255, 255); /* used 144x */
+  --surface-2: rgb(172, 172, 172); /* used 22x */
+  --surface-3: rgb(0, 0, 0); /* used 19x */
+  --surface-4: rgb(68, 204, 255); /* used 12x */
+  --surface-5: rgb(255, 72, 72); /* used 12x */
+  --surface-6: rgb(8, 8, 8); /* used 8x */
+  --surface-7: rgb(23, 23, 23); /* used 6x */
+  --surface-8: rgba(201, 201, 201, 0.72); /* used 2x */
+  --ink-1: rgb(255, 255, 255); /* used 182x */
+  --ink-2: rgb(0, 0, 0); /* used 93x */
+  --ink-3: rgba(255, 255, 255, 0.5); /* used 83x */
+  --ink-4: rgb(128, 128, 128); /* used 9x */
+  --ink-5: rgb(5, 5, 5); /* used 9x */
+  --ink-6: rgb(255, 73, 73); /* used 7x */
+  --radius-1: 1px; /* used 24x */
+  --shadow-1: rgba(0, 0, 0, 0.23) -2px 4px 4px 0px; /* used 6x */
+  --shadow-2: rgba(0, 0, 0, 0.35) 1px 2px 4px 0px; /* used 2x */
+}

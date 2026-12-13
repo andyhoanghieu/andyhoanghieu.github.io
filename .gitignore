@@ -1,0 +1,23 @@
+# dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# build output
+dist/
+dist-ssr/
+*.local
+
+# clone verification & extraction artifacts
+clone-spec/
+diff-report/
+
+# editor / OS
+.DS_Store
+Thumbs.db
+*.log
+
+# env & session
+.env*
+!.env.example
+.antigravity-session/
