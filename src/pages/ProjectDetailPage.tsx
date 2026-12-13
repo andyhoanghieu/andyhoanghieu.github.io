@@ -5,6 +5,7 @@ import { soundManager } from '../lib/audio';
 import { SlidingUnderline } from '../components/ui/SlidingUnderline';
 import { ParallaxMedia } from '../components/ui/ParallaxMedia';
 import { ThumbnailMinimap } from '../components/project/ThumbnailMinimap';
+import { StructuredCaseStudyBlockRenderer } from '../components/project/CaseStudyBlocks';
 
 interface ProjectDetailPageProps {
   onNavigate: (href: string, transitionLabel: string) => void;
@@ -86,6 +87,8 @@ function renderArticleBlocks(blocks: ProjectArticleBlock[], slug: string) {
               </div>
             );
           }
+          default:
+            return <StructuredCaseStudyBlockRenderer key={`${slug}-b-${idx}`} block={block} />;
         }
       })}
     </div>
