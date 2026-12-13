@@ -960,7 +960,9 @@ export const WebGLMagazine: React.FC<WebGLMagazineProps> = ({
         }
       }
 
-      renderer.render(scene, camera);
+      if (!playIntroSpin || introReadyRef.current || frameCounter <= 2) {
+        renderer.render(scene, camera);
+      }
     };
 
     animate();

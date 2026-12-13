@@ -109,6 +109,19 @@ interface DustParticle {
  * 3. 0.3s pause -> Horizontal Superman push (L -> R) pushing the monochrome galaxy curtain right
  *    to reveal `ANDY / HOANG HIEU`, switching to the straining face + backpack thruster burst mid-push.
  */
+function getLoaderMetrics(vw: number, vh: number) {
+  const safeVw = Math.max(320, vw || 1440);
+  const safeVh = Math.max(320, vh || 900);
+  const isMobile = safeVw < 1100;
+  const isXl = safeVw >= 2400;
+  const baseScale = isMobile ? 0.42 : isXl ? 1.35 : 1.0;
+  const loaderScale = Math.min(baseScale, (safeVh * 0.85) / 402);
+  const charW = 860 * loaderScale;
+  const charH = 402 * loaderScale;
+  const palmOverlap = isMobile ? 10 : Math.max(10, Math.round(18 * loaderScale));
+  return { vw: safeVw, vh: safeVh, isMobile, isXl, loaderScale, charW, charH, palmOverlap };
+}
+
 export const PushLoaderReveal: React.FC<PushLoaderRevealProps> = ({
   startScene = 1,
   onComplete
@@ -126,27 +139,31 @@ export const PushLoaderReveal: React.FC<PushLoaderRevealProps> = ({
   const [done, setDone] = useState(false);
 
   useEffect(() => {
-    const vw = window.innerWidth || 1440;
-    const vh = window.innerHeight || 900;
-    const isMobile = vw < 1100;
-    const isXl = vw >= 2400;
-    const loaderScale = isMobile ? 0.42 : isXl ? 1.35 : 1.0;
-    const charW = 860 * loaderScale;
-    const charH = 402 * loaderScale;
-    const palmOverlap = isMobile ? 10 : isXl ? 26 : 18;
-    const targetEnd = (vw + charW + 140) / vw;
+    const metricsRef = {
+      current: getLoaderMetrics(window.innerWidth, window.innerHeight)
+    };
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    const syncWrapperSize = () => {
+      if (!pusherWrapRef.current) return;
+      pusherWrapRef.current.style.width = `${metricsRef.current.charW}px`;
+      pusherWrapRef.current.style.height = `${metricsRef.current.charH}px`;
+    };
+    syncWrapperSize();
 
     if (galaxyCanvasRef.current) {
-      drawMonochromeGalaxy(galaxyCanvasRef.current, vw, vh);
+      drawMonochromeGalaxy(galaxyCanvasRef.current, metricsRef.current.vw, metricsRef.current.vh);
     }
 
     const fxCanvas = fxCanvasRef.current;
     const fxCtx = fxCanvas?.getContext('2d') ?? null;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    if (fxCanvas) {
-      fxCanvas.width = Math.max(1, Math.floor(vw * dpr));
-      fxCanvas.height = Math.max(1, Math.floor(vh * dpr));
-    }
+    const syncFxCanvas = () => {
+      if (!fxCanvas) return;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      fxCanvas.width = Math.max(1, Math.floor(metricsRef.current.vw * dpr));
+      fxCanvas.height = Math.max(1, Math.floor(metricsRef.current.vh * dpr));
+    };
+    syncFxCanvas();
 
     const particles: DustParticle[] = [];
     let spawnCounter = 0;
@@ -174,10 +191,19 @@ export const PushLoaderReveal: React.FC<PushLoaderRevealProps> = ({
       }
     };
 
+    let fxNeedsClear = false;
     const tickFx = () => {
       if (!fxCtx || !fxCanvas) return;
+      if (particles.length === 0) {
+        if (!fxNeedsClear) return;
+        fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        fxCtx.clearRect(0, 0, metricsRef.current.vw, metricsRef.current.vh);
+        fxNeedsClear = false;
+        return;
+      }
+      fxNeedsClear = true;
       fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      fxCtx.clearRect(0, 0, vw, vh);
+      fxCtx.clearRect(0, 0, metricsRef.current.vw, metricsRef.current.vh);
 
       for (let i = particles.length - 1; i >= 0; i--) {
         const pt = particles[i];
@@ -223,89 +249,131 @@ export const PushLoaderReveal: React.FC<PushLoaderRevealProps> = ({
       if (pushImgRef.current) pushImgRef.current.style.opacity = pose === 'push' ? '1' : '0';
     };
 
-    const scene1Obj = { x: -charW * 0.65 };
-    const scene2Obj = { x: vw + charW * 0.35 };
+    const scene1Obj = { t: 0 };
+    const scene2Obj = { t: 0 };
     const progressObj = { value: 0 };
+    const beat3Obj = { t: 0 };
     const pushBobObj = { tilt: 0, y: 0, sx: 1, sy: 1 };
+    let activePhase: 'scene1' | 'scene2' | 'push' | 'exit' = startScene === 3 ? 'push' : 'scene1';
+    let thrusterOn = false;
     let cancelled = false;
 
-    const applyScene1 = () => {
+    const applyScene1 = (emitParticles = true) => {
       if (!pusherWrapRef.current) return;
+      const { vw, vh, charW, charH } = metricsRef.current;
+      const startX = -charW * 0.65;
+      const endX = vw + charW * 0.45;
+      const x = startX + (endX - startX) * scene1Obj.t;
       const farScale = 0.22;
       const yOffset = -vh * 0.26;
-      pusherWrapRef.current.style.transform = `translate3d(${scene1Obj.x}px, calc(-50% + ${yOffset}px), 0) scale(${farScale})`;
-      spawnCounter += 1;
-      if (spawnCounter % 2 === 0) {
-        spawnParticles(
-          scene1Obj.x + charW * 0.28,
-          vh * 0.5 + yOffset + 4,
-          1,
-          -1.4,
-          true,
-          0.45
-        );
+      const py = -charH * 0.5 + yOffset;
+      pusherWrapRef.current.style.transform = `translate3d(${x}px, ${py}px, 0) scale(${farScale})`;
+      if (emitParticles) {
+        spawnCounter += 1;
+        if (spawnCounter % 2 === 0) {
+          spawnParticles(
+            x + charW * 0.28,
+            vh * 0.5 + yOffset + 4,
+            1,
+            -1.4,
+            true,
+            0.45
+          );
+        }
       }
     };
 
-    const applyScene2 = () => {
+    const applyScene2 = (emitParticles = true) => {
       if (!pusherWrapRef.current) return;
+      const { vw, vh, charW, charH, loaderScale } = metricsRef.current;
+      const startX = vw + charW * 0.35;
+      const endX = -charW - 120;
+      const x = startX + (endX - startX) * scene2Obj.t;
       const yOffset = vh * 0.04;
-      pusherWrapRef.current.style.transform = `translate3d(${scene2Obj.x}px, calc(-50% + ${yOffset}px), 0) scaleX(-1.05) scaleY(1.05)`;
-      spawnCounter += 1;
-      if (spawnCounter % 2 === 0) {
-        spawnParticles(
-          scene2Obj.x + charW * 0.9,
-          vh * 0.5 + yOffset + 20 * loaderScale,
-          2,
-          3.2,
-          true,
-          1.15
-        );
+      const py = -charH * 0.5 + yOffset;
+      pusherWrapRef.current.style.transform = `translate3d(${x}px, ${py}px, 0) scaleX(-1.05) scaleY(1.05)`;
+      if (emitParticles) {
+        spawnCounter += 1;
+        if (spawnCounter % 2 === 0) {
+          spawnParticles(
+            x + charW * 0.9,
+            vh * 0.5 + yOffset + 20 * loaderScale,
+            2,
+            3.2,
+            true,
+            1.15
+          );
+        }
       }
     };
 
-    const applyPush = (thrusterActive: boolean) => {
+    const applyPush = (thrusterActive: boolean, emitParticles = true) => {
+      const { vw, vh, charW, charH, palmOverlap, loaderScale } = metricsRef.current;
       const p = progressObj.value;
-      const curVw = window.innerWidth || 1440;
-      const curtainLeftPx = p * curVw;
+      const curtainLeftPx = p * vw;
 
       if (blackCurtainRef.current) {
         blackCurtainRef.current.style.transform = `translate3d(${curtainLeftPx}px, 0, 0)`;
       }
       if (pusherWrapRef.current) {
         const px = curtainLeftPx - charW + palmOverlap;
-        pusherWrapRef.current.style.transform = `translate3d(${px}px, calc(-50% + ${pushBobObj.y}px), 0) rotate(${pushBobObj.tilt}deg) scale(${pushBobObj.sx}, ${pushBobObj.sy})`;
+        const py = -charH * 0.5 + pushBobObj.y;
+        pusherWrapRef.current.style.transform = `translate3d(${px}px, ${py}px, 0) rotate(${pushBobObj.tilt}deg) scale(${pushBobObj.sx}, ${pushBobObj.sy})`;
       }
       if (textRef.current) {
         const clipRight = Math.max(0, Math.min(100, (1 - p) * 100));
         textRef.current.style.clipPath = `inset(0% ${clipRight}% 0% 0%)`;
       }
 
-      spawnCounter += 1;
-      if (p > 0.02 && p < 1.08 && spawnCounter % 2 === 0) {
-        // Impact sparks where the fist pushes the dark galaxy curtain
-        spawnParticles(curtainLeftPx + 6, vh * 0.5, 2, 1.8, true, 0.9);
-        if (thrusterActive) {
-          // Backpack jetpack thruster exhaust burst shooting backward
-          const nozzleX = curtainLeftPx - charW * 0.66;
-          const nozzleY = vh * 0.5 - 24 * loaderScale;
-          spawnParticles(nozzleX, nozzleY, 3, -5.2, false, 1.35);
+      if (emitParticles) {
+        spawnCounter += 1;
+        if (p > 0.02 && p < 1.08 && spawnCounter % 2 === 0) {
+          // Impact sparks where the fist pushes the dark galaxy curtain
+          spawnParticles(curtainLeftPx + 6, vh * 0.5, 2, 1.8, true, 0.9);
+          if (thrusterActive) {
+            // Backpack jetpack thruster exhaust burst shooting backward
+            const nozzleX = curtainLeftPx - charW * 0.66;
+            const nozzleY = vh * 0.5 - 24 * loaderScale;
+            spawnParticles(nozzleX, nozzleY, 3, -5.2, false, 1.35);
+          }
         }
       }
     };
+
+    const handleResize = () => {
+      metricsRef.current = getLoaderMetrics(window.innerWidth, window.innerHeight);
+      syncWrapperSize();
+      if (galaxyCanvasRef.current) {
+        drawMonochromeGalaxy(galaxyCanvasRef.current, metricsRef.current.vw, metricsRef.current.vh);
+      }
+      syncFxCanvas();
+      if (activePhase === 'scene1') applyScene1(false);
+      else if (activePhase === 'scene2') applyScene2(false);
+      else if (activePhase === 'push') {
+        if (thrusterOn) {
+          const { vw, charW } = metricsRef.current;
+          const targetEnd = (vw + charW + 140) / vw;
+          progressObj.value = 0.6 + (targetEnd - 0.6) * beat3Obj.t;
+        }
+        applyPush(thrusterOn, false);
+      }
+    };
+
+    window.addEventListener('resize', handleResize);
 
     if (blackCurtainRef.current) {
       blackCurtainRef.current.style.transform = 'translate3d(0px, 0, 0)';
     }
     if (startScene === 3) {
       setPoseFrame('ready');
-      applyPush(false);
+      applyPush(false, false);
     } else {
       setPoseFrame('fly');
-      applyScene1();
+      applyScene1(false);
     }
 
     const tl = gsap.timeline({
+      paused: true,
       onComplete: () => {
         if (cancelled) return;
         setDone(true);
@@ -315,20 +383,23 @@ export const PushLoaderReveal: React.FC<PushLoaderRevealProps> = ({
     if (startScene !== 3) {
       // Scene 1: Far pass Left -> Right in upper half (scale 0.22), exiting right
       tl.to(scene1Obj, {
-        x: vw + charW * 0.45,
+        t: 1,
         duration: 1.55,
         ease: 'power1.inOut',
-        onUpdate: applyScene1
+        onUpdate: () => applyScene1(true)
       })
         // Pause 0.5s
         .to({}, { duration: 0.5 })
         // Scene 2: Close pass Right -> Left (flipped horizontally, full size), exiting left
-        .call(() => applyScene2())
+        .call(() => {
+          activePhase = 'scene2';
+          applyScene2(true);
+        })
         .to(scene2Obj, {
-          x: -charW - 120,
+          t: 1,
           duration: 1.35,
           ease: 'power2.inOut',
-          onUpdate: applyScene2
+          onUpdate: () => applyScene2(true)
         })
         // Pause 0.3s
         .to({}, { duration: 0.3 });
@@ -339,13 +410,17 @@ export const PushLoaderReveal: React.FC<PushLoaderRevealProps> = ({
     }
 
     // Scene 3 Beat 1 (0 -> 0.3): Flat palms, calm expression, no thruster smoke
-    tl.call(() => setPoseFrame('ready'))
+    tl.call(() => {
+      activePhase = 'push';
+      thrusterOn = false;
+      setPoseFrame('ready');
+    })
       .to(pushBobObj, { tilt: 1.5, y: 2, sx: 0.97, sy: 1.03, duration: 0.16, ease: 'power2.out' })
       .to(
         progressObj,
         {
           value: 0.3,
-          duration: 0.65 + (isMobile ? 0.3 : 0),
+          duration: 0.65 + (metricsRef.current.isMobile ? 0.3 : 0),
           ease: 'power2.inOut',
           onUpdate: () => applyPush(false)
         },
@@ -383,18 +458,22 @@ export const PushLoaderReveal: React.FC<PushLoaderRevealProps> = ({
         ease: 'power1.inOut',
         onUpdate: () => applyPush(false)
       })
-      // Scene 3 Beat 3 (0.6 -> 1.28): Ignite backpack thruster burst + canvas exhaust particles!
+      // Scene 3 Beat 3 (0.6 -> targetEnd): Ignite backpack thruster burst + canvas exhaust particles!
       .call(() => {
+        thrusterOn = true;
         setPoseFrame('push');
-        const curVw = window.innerWidth || 1440;
-        const burstX = progressObj.value * curVw - charW * 0.66;
+        const { vw, vh, charW, loaderScale } = metricsRef.current;
+        const burstX = progressObj.value * vw - charW * 0.66;
         spawnParticles(burstX, vh * 0.5 - 24 * loaderScale, 16, -6.5, false, 1.5);
       })
-      .to(progressObj, {
-        value: targetEnd,
-        duration: 1.46 + (isMobile ? 0.3 : 0),
+      .to(beat3Obj, {
+        t: 1,
+        duration: 1.46 + (metricsRef.current.isMobile ? 0.3 : 0),
         ease: 'power3.in',
         onUpdate: () => {
+          const { vw, charW } = metricsRef.current;
+          const targetEnd = (vw + charW + 140) / vw;
+          progressObj.value = 0.6 + (targetEnd - 0.6) * beat3Obj.t;
           pushBobObj.tilt = 4;
           pushBobObj.sx = 1.03;
           pushBobObj.sy = 0.97;
@@ -403,6 +482,7 @@ export const PushLoaderReveal: React.FC<PushLoaderRevealProps> = ({
         }
       })
       .add(() => {
+        activePhase = 'exit';
         window.dispatchEvent(new CustomEvent('push-loader:complete'));
         onComplete();
       }, '+=0.85')
@@ -425,8 +505,14 @@ export const PushLoaderReveal: React.FC<PushLoaderRevealProps> = ({
         '<'
       );
 
+    const rafStart = requestAnimationFrame(() => {
+      if (!cancelled) tl.play(0);
+    });
+
     return () => {
       cancelled = true;
+      cancelAnimationFrame(rafStart);
+      window.removeEventListener('resize', handleResize);
       tl.kill();
       gsap.ticker.remove(tickFx);
     };
@@ -434,9 +520,10 @@ export const PushLoaderReveal: React.FC<PushLoaderRevealProps> = ({
 
   if (done) return null;
 
-  const isMobile = typeof window !== 'undefined' && window.innerWidth < 1100;
-  const isXl = typeof window !== 'undefined' && window.innerWidth >= 2400;
-  const loaderScale = isMobile ? 0.42 : isXl ? 1.35 : 1.0;
+  const initialMetrics =
+    typeof window !== 'undefined'
+      ? getLoaderMetrics(window.innerWidth, window.innerHeight)
+      : getLoaderMetrics(1440, 900);
 
   return (
     <div
@@ -479,8 +566,8 @@ export const PushLoaderReveal: React.FC<PushLoaderRevealProps> = ({
         ref={pusherWrapRef}
         className="pointer-events-none absolute top-1/2 left-0"
         style={{
-          width: `${860 * loaderScale}px`,
-          height: `${402 * loaderScale}px`,
+          width: `${initialMetrics.charW}px`,
+          height: `${initialMetrics.charH}px`,
           willChange: 'transform'
         }}
       >
@@ -489,6 +576,7 @@ export const PushLoaderReveal: React.FC<PushLoaderRevealProps> = ({
           src={ASTRONAUT_ASSETS.introAstronaut}
           alt="Andy Astronaut Flying"
           draggable={false}
+          decoding="async"
           className="absolute inset-0 h-full w-full object-contain select-none"
         />
         <img
@@ -496,6 +584,7 @@ export const PushLoaderReveal: React.FC<PushLoaderRevealProps> = ({
           src={ASTRONAUT_ASSETS.introAstronautReady}
           alt="Andy Astronaut Ready Push"
           draggable={false}
+          decoding="async"
           style={{ opacity: 0 }}
           className="absolute inset-0 h-full w-full object-contain select-none"
         />
@@ -504,6 +593,7 @@ export const PushLoaderReveal: React.FC<PushLoaderRevealProps> = ({
           src={ASTRONAUT_ASSETS.introAstronautStrain}
           alt="Andy Astronaut Straining"
           draggable={false}
+          decoding="async"
           style={{ opacity: 0 }}
           className="absolute inset-0 h-full w-full object-contain select-none"
         />
@@ -512,6 +602,7 @@ export const PushLoaderReveal: React.FC<PushLoaderRevealProps> = ({
           src={ASTRONAUT_ASSETS.introAstronautPush}
           alt="Andy Astronaut Thruster Pushing"
           draggable={false}
+          decoding="async"
           style={{ opacity: 0 }}
           className="absolute inset-0 h-full w-full object-contain select-none"
         />
