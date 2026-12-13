@@ -6,7 +6,7 @@ export const sonthanhLogisticKho: ProjectItem = {
   description:
     'Cổng quản trị nội bộ giúp bộ phận Chăm sóc khách hàng điều phối đơn hàng, cập nhật trạng thái vận chuyển và phối hợp xử lý với kho bãi.',
   imageUrl:
-    'https://framerusercontent.com/images/4u5JYv2GkzX4iTHO6HMb4lx7z7Q.png?width=1600&height=1200',
+    'https://framerusercontent.com/images/vcbpN3X0NECmTv8u2cGfEerKl4g.png?width=4140&height=2760',
   client: 'Sơn Thành Logistic',
   role: 'UI/UX Designer',
   overview:
