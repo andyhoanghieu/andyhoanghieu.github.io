@@ -159,7 +159,7 @@ export const PushLoaderReveal: React.FC<PushLoaderRevealProps> = ({
     const fxCtx = fxCanvas?.getContext('2d') ?? null;
     const syncFxCanvas = () => {
       if (!fxCanvas) return;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       fxCanvas.width = Math.max(1, Math.floor(metricsRef.current.vw * dpr));
       fxCanvas.height = Math.max(1, Math.floor(metricsRef.current.vh * dpr));
     };
@@ -414,6 +414,7 @@ export const PushLoaderReveal: React.FC<PushLoaderRevealProps> = ({
       activePhase = 'push';
       thrusterOn = false;
       setPoseFrame('ready');
+      window.dispatchEvent(new CustomEvent('push-loader:scene2-done'));
     })
       .to(pushBobObj, { tilt: 1.5, y: 2, sx: 0.97, sy: 1.03, duration: 0.16, ease: 'power2.out' })
       .to(
@@ -505,13 +506,52 @@ export const PushLoaderReveal: React.FC<PushLoaderRevealProps> = ({
         '<'
       );
 
-    const rafStart = requestAnimationFrame(() => {
-      if (!cancelled) tl.play(0);
-    });
+    let rafStart = 0;
+    let rafWarm = 0;
+    let startTimer = 0;
+    let started = false;
+
+    const startTimeline = () => {
+      if (cancelled || started) return;
+      started = true;
+      window.clearTimeout(startTimer);
+      rafStart = requestAnimationFrame(() => {
+        if (cancelled) return;
+        rafWarm = requestAnimationFrame(() => {
+          if (!cancelled) tl.play(0);
+        });
+      });
+    };
+
+    const waitForImageDecode = (img: HTMLImageElement | null) => {
+      if (!img) return Promise.resolve();
+      const decodeImg = () =>
+        typeof img.decode === 'function' ? img.decode().catch(() => undefined) : Promise.resolve();
+      if (img.complete) return decodeImg();
+      return new Promise<void>((resolve) => {
+        const doneLoading = () => {
+          img.removeEventListener('load', doneLoading);
+          img.removeEventListener('error', doneLoading);
+          decodeImg().finally(resolve);
+        };
+        img.addEventListener('load', doneLoading, { once: true });
+        img.addEventListener('error', doneLoading, { once: true });
+      });
+    };
+
+    startTimer = window.setTimeout(startTimeline, 2500);
+    Promise.all([
+      waitForImageDecode(flyImgRef.current),
+      waitForImageDecode(readyImgRef.current),
+      waitForImageDecode(strainImgRef.current),
+      waitForImageDecode(pushImgRef.current)
+    ]).then(startTimeline);
 
     return () => {
       cancelled = true;
+      window.clearTimeout(startTimer);
       cancelAnimationFrame(rafStart);
+      cancelAnimationFrame(rafWarm);
       window.removeEventListener('resize', handleResize);
       tl.kill();
       gsap.ticker.remove(tickFx);
@@ -568,7 +608,8 @@ export const PushLoaderReveal: React.FC<PushLoaderRevealProps> = ({
         style={{
           width: `${initialMetrics.charW}px`,
           height: `${initialMetrics.charH}px`,
-          willChange: 'transform'
+          willChange: 'transform',
+          backfaceVisibility: 'hidden'
         }}
       >
         <img

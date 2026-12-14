@@ -240,7 +240,14 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve) => {
     const img = new Image();
     img.crossOrigin = 'anonymous';
-    img.onload = () => resolve(img);
+    img.decoding = 'async';
+    img.onload = () => {
+      if (typeof img.decode === 'function') {
+        img.decode().catch(() => undefined).finally(() => resolve(img));
+      } else {
+        resolve(img);
+      }
+    };
     img.onerror = () => resolve(img);
     img.src = src;
   });
@@ -626,7 +633,30 @@ export const WebGLMagazine: React.FC<WebGLMagazineProps> = ({
     };
 
     // Load all 20 cover images into vertical texture atlas
-    Promise.all(PROJECTS.map((p) => loadImage(p.coverImage))).then((imgs) => {
+    let atlasBuildRaf = 0;
+    let scene2FallbackTimer = 0;
+    const waitForScene2Done = () => {
+      if (!playIntroSpin || introReadyRef.current) return Promise.resolve();
+      return new Promise<void>((resolve) => {
+        let settled = false;
+        const finish = () => {
+          if (settled) return;
+          settled = true;
+          window.clearTimeout(scene2FallbackTimer);
+          window.removeEventListener('push-loader:scene2-done', finish);
+          window.removeEventListener('push-loader:complete', finish);
+          resolve();
+        };
+        window.addEventListener('push-loader:scene2-done', finish, { once: true });
+        window.addEventListener('push-loader:complete', finish, { once: true });
+        scene2FallbackTimer = window.setTimeout(finish, 4500);
+      });
+    };
+
+    Promise.all([
+      Promise.all(PROJECTS.map((p) => loadImage(p.coverImage))),
+      waitForScene2Done()
+    ]).then(([imgs]) => {
       if (disposed) return;
       const maxW = Math.min(1024, Math.max(1, ...imgs.map((img) => img.naturalWidth || 512)));
       const scaledHeights = imgs.map((img) => {
@@ -648,44 +678,59 @@ export const WebGLMagazine: React.FC<WebGLMagazineProps> = ({
 
       const perProjectUV: Array<[number, number, number, number, number]> = [];
       let yCursor = 0;
-      imgs.forEach((img, idx) => {
-        const nw = img.naturalWidth || 910;
-        const nh = img.naturalHeight || 732;
-        const drawH = Math.max(1, Math.round(scaledHeights[idx] * globalScale));
-        const drawW = Math.max(1, Math.min(canvasW, Math.round((nw / nh) * drawH)));
-        if (img.naturalWidth > 0) {
-          ctx.drawImage(img, 0, yCursor, drawW, drawH);
+      let drawIdx = 0;
+      const CHUNK_SIZE = 4;
+
+      const drawNextChunk = () => {
+        if (disposed) return;
+        const endIdx = Math.min(imgs.length, drawIdx + CHUNK_SIZE);
+        for (; drawIdx < endIdx; drawIdx++) {
+          const img = imgs[drawIdx];
+          const nw = img.naturalWidth || 910;
+          const nh = img.naturalHeight || 732;
+          const drawH = Math.max(1, Math.round(scaledHeights[drawIdx] * globalScale));
+          const drawW = Math.max(1, Math.min(canvasW, Math.round((nw / nh) * drawH)));
+          if (img.naturalWidth > 0) {
+            ctx.drawImage(img, 0, yCursor, drawW, drawH);
+          }
+          const xStart = 0;
+          const xEnd = drawW / canvasW;
+          const yStart = 1 - yCursor / canvasH;
+          const yEnd = 1 - (yCursor + drawH) / canvasH;
+          perProjectUV.push([xStart, xEnd, yStart, yEnd, nw / nh]);
+          yCursor += drawH;
         }
-        const xStart = 0;
-        const xEnd = drawW / canvasW;
-        const yStart = 1 - yCursor / canvasH;
-        const yEnd = 1 - (yCursor + drawH) / canvasH;
-        perProjectUV.push([xStart, xEnd, yStart, yEnd, nw / nh]);
-        yCursor += drawH;
-      });
 
-      const nextTex = new THREE.Texture(atlasCanvas);
-      nextTex.minFilter = THREE.LinearFilter;
-      nextTex.magFilter = THREE.LinearFilter;
-      nextTex.needsUpdate = true;
-      uniforms.uAtlas.value = nextTex;
-      atlasTexture.dispose();
+        if (drawIdx < imgs.length) {
+          atlasBuildRaf = requestAnimationFrame(drawNextChunk);
+          return;
+        }
 
-      for (let i = 0; i < meshCount; i++) {
-        const projIdx = i % projectCount;
-        const [xs, xe, ys, ye, ar] = perProjectUV[projIdx];
-        coordsArr[i * 4 + 0] = xs;
-        coordsArr[i * 4 + 1] = xe;
-        coordsArr[i * 4 + 2] = ys;
-        coordsArr[i * 4 + 3] = ye;
-        aspectArr[i] = ar;
-      }
-      (instMesh.geometry.getAttribute('aTextureCoords') as THREE.InstancedBufferAttribute).needsUpdate = true;
-      (instMesh.geometry.getAttribute('aImageAspect') as THREE.InstancedBufferAttribute).needsUpdate = true;
+        const nextTex = new THREE.Texture(atlasCanvas);
+        nextTex.minFilter = THREE.LinearFilter;
+        nextTex.magFilter = THREE.LinearFilter;
+        nextTex.needsUpdate = true;
+        uniforms.uAtlas.value = nextTex;
+        atlasTexture.dispose();
 
-      if (introReadyRef.current && playIntroSpin && !introStarted) {
-        triggerIntroSpin();
-      }
+        for (let i = 0; i < meshCount; i++) {
+          const projIdx = i % projectCount;
+          const [xs, xe, ys, ye, ar] = perProjectUV[projIdx];
+          coordsArr[i * 4 + 0] = xs;
+          coordsArr[i * 4 + 1] = xe;
+          coordsArr[i * 4 + 2] = ys;
+          coordsArr[i * 4 + 3] = ye;
+          aspectArr[i] = ar;
+        }
+        (instMesh.geometry.getAttribute('aTextureCoords') as THREE.InstancedBufferAttribute).needsUpdate = true;
+        (instMesh.geometry.getAttribute('aImageAspect') as THREE.InstancedBufferAttribute).needsUpdate = true;
+
+        if (introReadyRef.current && playIntroSpin && !introStarted) {
+          triggerIntroSpin();
+        }
+      };
+
+      drawNextChunk();
     });
 
     // Wheel / trackpad input
@@ -834,6 +879,10 @@ export const WebGLMagazine: React.FC<WebGLMagazineProps> = ({
     };
 
     const onPushLoaderComplete = () => {
+      introReadyRef.current = true;
+      if (rafId === 0 && !disposed) {
+        rafId = requestAnimationFrame(animate);
+      }
       triggerIntroSpin();
     };
 
@@ -887,8 +936,12 @@ export const WebGLMagazine: React.FC<WebGLMagazineProps> = ({
 
     const animate = () => {
       if (disposed) return;
-      rafId = requestAnimationFrame(animate);
       frameCounter += 1;
+      if (playIntroSpin && !introReadyRef.current && frameCounter > 2) {
+        rafId = 0;
+        return;
+      }
+      rafId = requestAnimationFrame(animate);
 
       uniforms.uTime.value = clock.getElapsedTime();
 
@@ -970,6 +1023,8 @@ export const WebGLMagazine: React.FC<WebGLMagazineProps> = ({
     return () => {
       disposed = true;
       cancelAnimationFrame(rafId);
+      cancelAnimationFrame(atlasBuildRaf);
+      window.clearTimeout(scene2FallbackTimer);
       if (snapTimer !== null) window.clearTimeout(snapTimer);
       hoverTweenIn?.kill();
       hoverTweenOut?.kill();
