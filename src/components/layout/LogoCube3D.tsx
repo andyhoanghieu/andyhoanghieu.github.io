@@ -18,6 +18,7 @@ export const LogoCube3D: React.FC<LogoCube3DProps> = ({ onNavigateHome }) => {
   useEffect(() => {
     const current = { value: 0 };
     const target = { value: 0 };
+    let lastSnapped = 0;
     let snapTimeout: number | null = null;
     let snapTween: gsap.core.Tween | null = null;
 
@@ -27,10 +28,19 @@ export const LogoCube3D: React.FC<LogoCube3DProps> = ({ onNavigateHome }) => {
         snapTween.kill();
         snapTween = null;
       }
-      target.value += e.deltaY * 0.25;
+      let pixelY = e.deltaY;
+      if (e.deltaMode === 1) pixelY *= 16;
+      else if (e.deltaMode === 2) pixelY *= window.innerHeight;
+
+      target.value += pixelY * 0.5;
       if (snapTimeout !== null) window.clearTimeout(snapTimeout);
       snapTimeout = window.setTimeout(() => {
-        const snapped = Math.round(target.value / 90) * 90;
+        const deltaFromSnap = target.value - lastSnapped;
+        let snapped = Math.round(target.value / 90) * 90;
+        if (snapped === lastSnapped && Math.abs(deltaFromSnap) >= 15) {
+          snapped = lastSnapped + Math.sign(deltaFromSnap) * 90;
+        }
+        lastSnapped = snapped;
         snapTween = gsap.to(target, {
           value: snapped,
           duration: 1,

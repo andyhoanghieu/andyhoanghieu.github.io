@@ -7,15 +7,32 @@ interface PushLoaderRevealProps {
   onComplete: () => void;
 }
 
+interface TwinkleStar {
+  x: number;
+  y: number;
+  size: number;
+  baseAlpha: number;
+  minFactor: number;
+  speed: number;
+  phase: number;
+  isSparkle: boolean;
+}
+
 /**
- * Draws a crisp monochrome starfield & diagonal galaxy dust band onto the curtain canvas.
+ * Draws a crisp monochrome starfield & diagonal galaxy dust band onto the curtain canvas,
+ * returning a subset of stars and sparkles for lightweight real-time twinkling.
  */
-function drawMonochromeGalaxy(canvas: HTMLCanvasElement, width: number, height: number) {
+function drawMonochromeGalaxy(
+  canvas: HTMLCanvasElement,
+  width: number,
+  height: number
+): TwinkleStar[] {
+  const twinkleStars: TwinkleStar[] = [];
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   canvas.width = Math.max(1, Math.floor(width * dpr));
   canvas.height = Math.max(1, Math.floor(height * dpr));
   const ctx = canvas.getContext('2d');
-  if (!ctx) return;
+  if (!ctx) return twinkleStars;
 
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = '#050505';
@@ -61,13 +78,27 @@ function drawMonochromeGalaxy(canvas: HTMLCanvasElement, width: number, height: 
     const radius = r < 0.65 ? 0.7 + rand() * 0.7 : r < 0.92 ? 1.4 + rand() * 1.1 : 2.5 + rand() * 1.1;
     const alpha = r < 0.65 ? 0.28 + rand() * 0.35 : 0.6 + rand() * 0.38;
 
-    ctx.beginPath();
-    ctx.arc(x, y, radius, 0, Math.PI * 2);
-    ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(2)})`;
-    ctx.fill();
+    // Make all noticeable round stars (r >= 0.55) and ~50% of fine dust stars twinkle noticeably
+    if (r >= 0.55 || i % 2 === 0) {
+      twinkleStars.push({
+        x,
+        y,
+        size: radius,
+        baseAlpha: alpha,
+        minFactor: 0.08 + rand() * 0.17,
+        speed: 3.2 + rand() * 3.0,
+        phase: rand() * Math.PI * 2,
+        isSparkle: false
+      });
+    } else {
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(2)})`;
+      ctx.fill();
+    }
   }
 
-  // Crisp 4-point doodle sparkles
+  // Crisp 4-point doodle sparkles (all twinkle noticeably)
   const sparkleCount = 16;
   for (let i = 0; i < sparkleCount; i++) {
     const sx = (0.08 + rand() * 0.84) * width;
@@ -75,19 +106,19 @@ function drawMonochromeGalaxy(canvas: HTMLCanvasElement, width: number, height: 
     const size = 4 + rand() * 5.5;
     const alpha = 0.55 + rand() * 0.4;
 
-    ctx.save();
-    ctx.translate(sx, sy);
-    ctx.beginPath();
-    ctx.moveTo(0, -size);
-    ctx.quadraticCurveTo(0, 0, size, 0);
-    ctx.quadraticCurveTo(0, 0, 0, size);
-    ctx.quadraticCurveTo(0, 0, -size, 0);
-    ctx.quadraticCurveTo(0, 0, 0, -size);
-    ctx.closePath();
-    ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(2)})`;
-    ctx.fill();
-    ctx.restore();
+    twinkleStars.push({
+      x: sx,
+      y: sy,
+      size,
+      baseAlpha: alpha,
+      minFactor: 0.1 + rand() * 0.18,
+      speed: 3.6 + rand() * 2.8,
+      phase: rand() * Math.PI * 2,
+      isSparkle: true
+    });
   }
+
+  return twinkleStars;
 }
 
 interface DustParticle {
@@ -129,6 +160,7 @@ export const PushLoaderReveal: React.FC<PushLoaderRevealProps> = ({
   const rootRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
   const galaxyCanvasRef = useRef<HTMLCanvasElement>(null);
+  const twinkleCanvasRef = useRef<HTMLCanvasElement>(null);
   const fxCanvasRef = useRef<HTMLCanvasElement>(null);
   const blackCurtainRef = useRef<HTMLDivElement>(null);
   const pusherWrapRef = useRef<HTMLDivElement>(null);
@@ -151,9 +183,24 @@ export const PushLoaderReveal: React.FC<PushLoaderRevealProps> = ({
     };
     syncWrapperSize();
 
+    let twinkleStars: TwinkleStar[] = [];
     if (galaxyCanvasRef.current) {
-      drawMonochromeGalaxy(galaxyCanvasRef.current, metricsRef.current.vw, metricsRef.current.vh);
+      twinkleStars = drawMonochromeGalaxy(
+        galaxyCanvasRef.current,
+        metricsRef.current.vw,
+        metricsRef.current.vh
+      );
     }
+
+    const twinkleCanvas = twinkleCanvasRef.current;
+    const twinkleCtx = twinkleCanvas?.getContext('2d') ?? null;
+    const syncTwinkleCanvas = () => {
+      if (!twinkleCanvas) return;
+      const tDpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      twinkleCanvas.width = Math.max(1, Math.floor(metricsRef.current.vw * tDpr));
+      twinkleCanvas.height = Math.max(1, Math.floor(metricsRef.current.vh * tDpr));
+    };
+    syncTwinkleCanvas();
 
     const fxCanvas = fxCanvasRef.current;
     const fxCtx = fxCanvas?.getContext('2d') ?? null;
@@ -193,6 +240,41 @@ export const PushLoaderReveal: React.FC<PushLoaderRevealProps> = ({
 
     let fxNeedsClear = false;
     const tickFx = () => {
+      if (twinkleCtx && twinkleCanvas && activePhase !== 'exit' && twinkleStars.length > 0) {
+        const tDpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        const now = gsap.ticker.time;
+        twinkleCtx.setTransform(tDpr, 0, 0, tDpr, 0, 0);
+        twinkleCtx.clearRect(0, 0, metricsRef.current.vw, metricsRef.current.vh);
+
+        for (let i = 0; i < twinkleStars.length; i++) {
+          const st = twinkleStars[i];
+          const wave = 0.5 + 0.5 * Math.sin(now * st.speed + st.phase);
+          const factor = st.minFactor + (1 - st.minFactor) * wave;
+          const alpha = Math.min(1, st.baseAlpha * factor);
+          twinkleCtx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(2)})`;
+
+          if (st.isSparkle) {
+            const s = st.size * (0.78 + 0.28 * wave);
+            twinkleCtx.save();
+            twinkleCtx.translate(st.x, st.y);
+            twinkleCtx.beginPath();
+            twinkleCtx.moveTo(0, -s);
+            twinkleCtx.quadraticCurveTo(0, 0, s, 0);
+            twinkleCtx.quadraticCurveTo(0, 0, 0, s);
+            twinkleCtx.quadraticCurveTo(0, 0, -s, 0);
+            twinkleCtx.quadraticCurveTo(0, 0, 0, -s);
+            twinkleCtx.closePath();
+            twinkleCtx.fill();
+            twinkleCtx.restore();
+          } else {
+            const r = st.size >= 1.4 ? st.size * (0.78 + 0.25 * wave) : st.size;
+            twinkleCtx.beginPath();
+            twinkleCtx.arc(st.x, st.y, r, 0, Math.PI * 2);
+            twinkleCtx.fill();
+          }
+        }
+      }
+
       if (!fxCtx || !fxCanvas) return;
       if (particles.length === 0) {
         if (!fxNeedsClear) return;
@@ -344,8 +426,13 @@ export const PushLoaderReveal: React.FC<PushLoaderRevealProps> = ({
       metricsRef.current = getLoaderMetrics(window.innerWidth, window.innerHeight);
       syncWrapperSize();
       if (galaxyCanvasRef.current) {
-        drawMonochromeGalaxy(galaxyCanvasRef.current, metricsRef.current.vw, metricsRef.current.vh);
+        twinkleStars = drawMonochromeGalaxy(
+          galaxyCanvasRef.current,
+          metricsRef.current.vw,
+          metricsRef.current.vh
+        );
       }
+      syncTwinkleCanvas();
       syncFxCanvas();
       if (activePhase === 'scene1') applyScene1(false);
       else if (activePhase === 'scene2') applyScene2(false);
@@ -593,6 +680,10 @@ export const PushLoaderReveal: React.FC<PushLoaderRevealProps> = ({
         style={{ willChange: 'transform' }}
       >
         <canvas ref={galaxyCanvasRef} className="block h-full w-full" />
+        <canvas
+          ref={twinkleCanvasRef}
+          className="pointer-events-none absolute inset-0 block h-full w-full"
+        />
       </div>
 
       {/* Real-time star-dust, thruster exhaust & impact sparkle trail */}
