@@ -4,7 +4,7 @@ export const meeyMap: ProjectItem = {
   "slug": "meey-map",
   "title": "Meey Map",
   "description": "Nền tảng bản đồ quy hoạch trực tuyến ứng dụng GIS, hỗ trợ tra cứu thửa đất, quy hoạch sử dụng đất và thông tin thị trường bất động sản.",
-  "imageUrl": "https://framerusercontent.com/images/h0U3k7hO6fM90sR3a6vN7xO4W9g.png?width=1600&height=1200",
+  "imageUrl": "https://framerusercontent.com/images/0CCmlgtnfjPaqTnena1FP6H4f8.png?width=2880&height=2048",
   "featured": true,
   "client": "Meey Group",
   "role": "UI/UX Designer",

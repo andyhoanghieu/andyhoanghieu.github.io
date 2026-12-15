@@ -4,7 +4,7 @@ export const eduplaxQuiz: ProjectItem = {
   "slug": "eduplax-quiz",
   "title": "EduplaX - Quiz",
   "description": "Hệ thống ngân hàng câu hỏi, giao bài kiểm tra và chấm điểm trực tuyến phục vụ đồng thời giáo viên và học sinh.",
-  "imageUrl": "https://framerusercontent.com/images/N97pL9a1x0pW6O7V6wP1X8pL8.png?width=1600&height=1200",
+  "imageUrl": "https://framerusercontent.com/images/hLE0HCT9hILpnBGjxWy1grY56hA.png?width=1440&height=1024",
   "featured": true,
   "client": "EduplaX",
   "role": "UI/UX Designer",

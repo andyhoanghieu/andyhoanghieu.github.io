@@ -4,7 +4,7 @@ export const meeyAtlas: ProjectItem = {
   "slug": "meey-atlas",
   "title": "Meey Atlas",
   "description": "Nền tảng bản đồ số cho người Việt tích hợp dữ liệu giao thông, thời tiết, chất lượng không khí, du lịch và bất động sản.",
-  "imageUrl": "https://framerusercontent.com/images/xM0x0b7Y9uI7l1mQ7V6Z7Y8uI7.png?width=1600&height=1200",
+  "imageUrl": "https://framerusercontent.com/images/nW3JOJv0gdfHLbxbi6lYMTYis.png?width=2048&height=1456",
   "featured": true,
   "client": "Meey Group",
   "role": "UI/UX Designer",

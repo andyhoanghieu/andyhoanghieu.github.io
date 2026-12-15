@@ -4,7 +4,7 @@ export const sonthanhLogisticVts: ProjectItem = {
   "slug": "sonthanh-logistic-vts",
   "title": "Sơn Thành Logistic - VTS",
   "description": "Cổng quản lý vận đơn B2B giúp khách hàng doanh nghiệp tạo đơn hàng, theo dõi trạng thái vận chuyển và xuất phiếu giao.",
-  "imageUrl": "https://framerusercontent.com/images/7Z6tG3qK9lI9uH6mN9wP1X8pL8.png?width=1600&height=1200",
+  "imageUrl": "https://framerusercontent.com/images/SrCfae0VUHBAyIVTVzyfhaHWAYQ.png?width=4140&height=2760",
   "client": "Sơn Thành Logistic",
   "role": "UI/UX Designer",
   "overview": "STH Admin Portal (phân hệ VTS) là cổng web quản lý đơn hàng dành cho khách hàng doanh nghiệp của Sơn Thành Holdings. Trọng tâm của dự án là thiết kế lại quy trình tạo đơn và chuẩn hóa tên gọi trạng thái vận chuyển sao cho những người dùng ít tiếp xúc với công nghệ vẫn thao tác chính xác.",

@@ -4,7 +4,7 @@ export const eduplaxWebsite: ProjectItem = {
   "slug": "eduplax-website",
   "title": "EduplaX - Website",
   "description": "Thiết kế trang chủ, sàn khóa học (Marketplace) và luồng thanh toán cho nền tảng giáo dục trực tuyến EduplaX.",
-  "imageUrl": "https://framerusercontent.com/images/z9kL2x1N9qP8vL6mQ9wP1X8pL8.png?width=1600&height=1200",
+  "imageUrl": "https://framerusercontent.com/images/vXdwOFMPl4hcAP8M71l8IU8co.png?width=1440&height=2245",
   "client": "EduplaX",
   "role": "UI/UX Designer",
   "overview": "EduplaX Website là cổng tiếp cận công khai và sàn thương mại điện tử cho các khóa học trực tuyến của EduplaX. Dự án bao gồm thiết kế Homepage, Marketplace lọc khóa học, trang Chi tiết khóa học/giảng viên và luồng Thanh toán đa kênh.",
