@@ -73,7 +73,7 @@ export const PageTransitionOverlay: React.FC<PageTransitionOverlayProps> = ({ st
       />
       <div
         ref={titleRef}
-        className="font-display relative z-10 px-[24px] text-center uppercase text-white text-[32px] leading-[100%] tracking-[0.01em] min-[1200px]:text-[80px] min-[1200px]:leading-[80%] min-[1200px]:tracking-normal min-[2400px]:text-[130px]"
+        className="font-display relative z-10 max-w-[1200px] px-[24px] py-[0.25em] text-center uppercase text-white text-[32px] leading-[120%] tracking-[0.01em] min-[1200px]:text-[80px] min-[1200px]:leading-[120%] min-[1200px]:tracking-normal min-[2400px]:max-w-[1800px] min-[2400px]:text-[130px]"
         style={{ willChange: 'opacity, clip-path' }}
       >
         {state.label}
